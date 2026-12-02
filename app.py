@@ -15,6 +15,7 @@ QUESTIONS = [
             "d. przy urazach cewki tylnej",
         ],
         "answer": 3,
+        "explanation": "Przy podejrzeniu urazu (zerwania) cewki moczowej tylnej próba założenia cewnika przezcewkowego może zamienić częściowe przerwanie w całkowite i wprowadzić zakażenie do krwiaka. Postępowaniem z wyboru jest cystostomia nadłonowa.",
     },
     {
         "module": "P_W01",
@@ -26,6 +27,7 @@ QUESTIONS = [
             "d. gruźlicy",
         ],
         "answer": 1,
+        "explanation": "Bezbolesny krwiomocz (szczególnie makroskopowy) to klasyczny objaw alarmowy nowotworów układu moczowego, zwłaszcza raka pęcherza moczowego i nerki. Kamicy i zakażeniom towarzyszą zwykle silny ból lub objawy dyzuryczne.",
     },
     {
         "module": "P_W01",
@@ -37,6 +39,7 @@ QUESTIONS = [
             "d. Trzustka, śledziona, gruczoł krokowy",
         ],
         "answer": 0,
+        "explanation": "Rak płuca szerzy się drogą krwionośną najczęściej do wątroby, kości, ośrodkowego układu nerwowego (mózgu) oraz nadnerczy.",
     },
     {
         "module": "P_W01",
@@ -48,6 +51,7 @@ QUESTIONS = [
             "d. Żadne z powyższych",
         ],
         "answer": 1,
+        "explanation": "Zabieg operacyjny, uraz tkanek i unieruchomienie silnie zwiększają ryzyko zakrzepicy żył głębokich (ZŻG) oraz zatorowości płucnej (ZP). Heparyny drobnocząsteczkowe stanowią podstawę profilaktyki przeciwzakrzepowej.",
     },
     {
         "module": "P_W01",
@@ -59,6 +63,7 @@ QUESTIONS = [
             "d. Nacięcie wyrostka robaczkowego",
         ],
         "answer": 2,
+        "explanation": "Przyrostek '-ectomia' oznacza chirurgiczne wycięcie narządu (appendix = wyrostek robaczkowy). Zapalenie to appendicitis, a nacięcie określa przyrostek '-tomia'.",
     },
     # P_W03
     {
@@ -71,6 +76,7 @@ QUESTIONS = [
             "d. obecność klipsów naczyniowych lub innych elementów pooperacyjnych",
         ],
         "answer": 0,
+        "explanation": "Choroby demielinizacyjne (np. stwardnienie rozsiane) są głównym wskazaniem, a nie przeciwwskazaniem do wykonania MR. Przeciwwskazaniem są metaliczne/ferromagnetyczne ciała obce i implanty oraz względnie klaustrofobia.",
     },
     {
         "module": "P_W03",
@@ -82,6 +88,7 @@ QUESTIONS = [
             "d. 24 godziny",
         ],
         "answer": 0,
+        "explanation": "Przed ECPW (ERCP) wymagane jest pozostawanie na czczo przez co najmniej 6 godzin, aby żołądek i dwunastnica były puste – zmniejsza to ryzyko zachłyśnięcia podczas sedacji i zapewnia dobrą widoczność endoskopową.",
     },
     {
         "module": "P_W03",
@@ -93,6 +100,7 @@ QUESTIONS = [
             "d. endoskopii górnego odcinka przewodu pokarmowego",
         ],
         "answer": 3,
+        "explanation": "Dysfagia (zaburzenia połykania) jest objawem alarmowym wymagającym pilnej gastroskopii w celu wykluczenia przeszkody mechanicznej, w szczególności nowotworu przełyku lub zwężenia.",
     },
     {
         "module": "P_W03",
@@ -104,6 +112,7 @@ QUESTIONS = [
             "d. atak kolki nerkowej",
         ],
         "answer": 3,
+        "explanation": "To podręcznikowy obraz kolki nerkowej: silny ból w okolicy lędźwiowej promieniujący wzdłuż moczowodu do pachwiny i uda, niepokój ruchowy (pacjent nie potrafi znaleźć wygodnej pozycji), wymioty oraz objawy dyzuryczne.",
     },
     {
         "module": "P_W03",
@@ -115,6 +124,7 @@ QUESTIONS = [
             "d. poprosić, aby pacjentka codziennie zgłaszała się na badanie kontrolne do szpitala",
         ],
         "answer": 2,
+        "explanation": "Przy ostrym ciele obcym w jelicie podanie środków przeczyszczających lub wykonanie lewatywy jest przeciwwskazane, bo nasilenie perystaltyki grozi perforacją ściany jelita. Konieczna jest ścisła obserwacja szpitalna pod kątem objawów otrzewnowych i niedrożności.",
     },
     # P_W05
     {
@@ -127,6 +137,7 @@ QUESTIONS = [
             "d. Oznacza stężenie sodu w surowicy krwi mniejsze niż 135 mmol/l",
         ],
         "answer": 1,
+        "explanation": "Hipokaliemia to obniżone stężenie potasu (kalium) w surowicy poniżej dolnej granicy normy (3,5–3,6 mmol/l). Odpowiedź A opisuje hipokalcemię, a D – hiponatremię.",
     },
     {
         "module": "P_W05",
@@ -138,6 +149,7 @@ QUESTIONS = [
             "d. podanie heparyny i leczenie operacyjne",
         ],
         "answer": 3,
+        "explanation": "Nagłe objawy ostrego niedokrwienia kończyny (bladość, ochłodzenie, brak tętna, deficyt czuciowo-ruchowy) u chorej z migotaniem przedsionków wskazują na zator tętniczy. Wymaga to natychmiastowego podania heparyny (ograniczenie narastania zakrzepu) i pilnego leczenia operacyjnego (embolektomii).",
     },
     {
         "module": "P_W05",
@@ -149,6 +161,7 @@ QUESTIONS = [
             "d. we wszystkich powyższych sytuacjach",
         ],
         "answer": 0,
+        "explanation": "Świeży udar mózgu stanowi przeciwwskazanie do podania heparyny ze względu na bardzo wysokie ryzyko krwawienia śródczaszkowego lub wtórnego ukrwotocznienia ogniska niedokrwiennego.",
     },
     {
         "module": "P_W05",
@@ -160,6 +173,7 @@ QUESTIONS = [
             "d. IPP, amoksycylinę i klarytromycynę",
         ],
         "answer": 3,
+        "explanation": "Klasyczny schemat eradykacji Helicobacter pylori (terapia potrójna) łączy inhibitor pompy protonowej (IPP) z dwoma antybiotykami – standardowo amoksycyliną i klarytromycyną.",
     },
     {
         "module": "P_W05",
@@ -171,6 +185,7 @@ QUESTIONS = [
             "d. wszystkie odpowiedzi są prawidłowe",
         ],
         "answer": 1,
+        "explanation": "Okołooperacyjną profilaktykę antybiotykową podaje się dożylnie ok. 30–60 minut przed nacięciem skóry (zwykle podczas indukcji znieczulenia), aby w chwili otwarcia tkanek lek osiągnął optymalne stężenie bakteriobójcze.",
     },
     # P_W09
     {
@@ -183,6 +198,7 @@ QUESTIONS = [
             "d. współczesna kompleksowa formuła opieki pooperacyjnej dla poprawy wyników rekonwalescencji",
         ],
         "answer": 1,
+        "explanation": "ERAS (Enhanced Recovery After Surgery) to wielodyscyplinarny, oparty na dowodach protokół kompleksowej opieki okołooperacyjnej (obejmujący okres przed-, śród- i pooperacyjny), który redukuje stres operacyjny i liczbę powikłań.",
     },
     {
         "module": "P_W09",
@@ -194,6 +210,7 @@ QUESTIONS = [
             "d. 48 godzin od zabiegu",
         ],
         "answer": 2,
+        "explanation": "Zgodnie z ERAS cewnik Foleya należy usunąć jak najwcześniej, optymalnie w ciągu 24 godzin od zabiegu. Zmniejsza to ryzyko zakażenia dróg moczowych (ZUM) i ułatwia wczesną mobilizację pacjenta.",
     },
     {
         "module": "P_W09",
@@ -205,6 +222,7 @@ QUESTIONS = [
             "d. dostarczenie ogólnych informacji dla wiedzy pacjenta o planie leczenia, planowanym zabiegu i opiece pooperacyjnej",
         ],
         "answer": 0,
+        "explanation": "Kluczowym elementem prehabilitacji w ERAS jest zaprzestanie palenia tytoniu i ograniczenie/odstawienie alkoholu (optymalnie na min. 4 tygodnie przed zabiegiem), co istotnie zmniejsza ryzyko powikłań płucnych, krążeniowych i zaburzeń gojenia rany.",
     },
     {
         "module": "P_W09",
@@ -216,6 +234,7 @@ QUESTIONS = [
             "d. Podanie dożylne wysokowęglowodanowego roztworu na 6-10 h przed operacją",
         ],
         "answer": 0,
+        "explanation": "Doustne podanie klarownego napoju bogatowęglowodanowego na 2–3 godziny przed operacją jest bezpieczne (nie zwiększa ryzyka zachłyśnięcia), zmniejsza dyskomfort pacjenta i ogranicza pooperacyjną insulinooporność.",
     },
     {
         "module": "P_W09",
@@ -227,6 +246,7 @@ QUESTIONS = [
             "d. Z pooperacyjnymi nudnościami i wymiotami krótkotrwale, aby odbarczyć żołądek, co pomaga w ustąpieniu objawów",
         ],
         "answer": 3,
+        "explanation": "Protokół ERAS odradza rutynowe pozostawianie zgłębnika nosowo-żołądkowego po operacji, gdyż zwiększa to ryzyko powikłań płucnych i opóźnia powrót perystaltyki. Stosuje się go wyłącznie krótkotrwale u chorych z pooperacyjnymi nudnościami i wymiotami.",
     },
     # P_W10
     {
@@ -239,6 +259,7 @@ QUESTIONS = [
             "d. prawidłowe A i C",
         ],
         "answer": 3,
+        "explanation": "Krew pochodząca z górnego odcinka przewodu pokarmowego reaguje z kwasem solnym w żołądku (powstaje hematyna), co objawia się fusowatymi wymiotami oraz czarnymi, smolistymi stolcami. Świeża krew w stolcu częściej wskazuje na dolny odcinek PP.",
     },
     {
         "module": "P_W10",
@@ -250,6 +271,7 @@ QUESTIONS = [
             "d. Podawania żywienia dojelitowego",
         ],
         "answer": 2,
+        "explanation": "Zgłębnik Sengstakena-Blakemora ma balon żołądkowy i przełykowy, które po napompowaniu mechanicznie uciskają krwawiące żylaki przełyku lub dna żołądka (stosowany doraźnie w masywnych krwotokach, gdy endoskopia jest nieskuteczna lub niedostępna).",
     },
     {
         "module": "P_W10",
@@ -261,6 +283,7 @@ QUESTIONS = [
             "d. Marskości wątroby",
         ],
         "answer": 2,
+        "explanation": "Triada Charcota to ból w prawym podżebrzu, gorączka z dreszczami oraz żółtaczka – klasyczny zespół objawów ostrego zapalenia (zakażenia) dróg żółciowych.",
     },
     {
         "module": "P_W10",
@@ -272,6 +295,7 @@ QUESTIONS = [
             "d. Towarzyszące zespoły zaburzeń krzepnięcia",
         ],
         "answer": 2,
+        "explanation": "W uchyłku Meckela często znajduje się ektopiczna błona śluzowa żołądka wydzielająca kwas solny. Powoduje to trawienie i owrzodzenie sąsiadującej błony śluzowej jelita krętego, prowadząc do krwawień.",
     },
     {
         "module": "P_W10",
@@ -283,6 +307,7 @@ QUESTIONS = [
             "d. wszystkimi powyższymi",
         ],
         "answer": 3,
+        "explanation": "Wstrząs septyczny łączy objawy uogólnionej reakcji zapalnej (wysoka gorączka lub hipotermia, tachykardia, tachypnoe) z ciężką hipotonią (ciśnienie skurczowe poniżej 90 mmHg) prowadzącą do hipoperfuzji narządów.",
     },
     # P_W11
     {
@@ -295,6 +320,7 @@ QUESTIONS = [
             "d. ze strony rany pooperacyjnej",
         ],
         "answer": 1,
+        "explanation": "Wraz z wiekiem maleje rezerwa oddechowa, elastyczność tkanki płucnej, siła mięśni oddechowych i efektywność odruchu kaszlowego. W połączeniu z bólem i unieruchomieniem po operacji sprawia to, że powikłania płucne (niedodma, zapalenie płuc) występują szczególnie często.",
     },
     {
         "module": "P_W11",
@@ -306,6 +332,7 @@ QUESTIONS = [
             "d. 17 – 17,9",
         ],
         "answer": 2,
+        "explanation": "W klinicznej ocenie stanu odżywienia przedział BMI 18–19,9 kg/m² sygnalizuje ryzyko niedożywienia (wartości 17–17,9 wskazują już na rozwinięte niedożywienie, a 20–24,9 to norma).",
     },
     {
         "module": "P_W11",
@@ -317,6 +344,7 @@ QUESTIONS = [
             "d. z rozległym zniszczeniem i ubytkiem tkanek",
         ],
         "answer": 2,
+        "explanation": "Gojenie przez rychłozrost (per primam intentionem) dotyczy ran czystych, bez zakażenia i ubytku tkanek, których gładkie brzegi zostały zbliżone (np. rana pooperacyjna). Rany zakażone, oparzeniowe i z ubytkiem goją się przez ziarninowanie.",
     },
     {
         "module": "P_W11",
@@ -328,6 +356,7 @@ QUESTIONS = [
             "d. w przeddzień operacji",
         ],
         "answer": 2,
+        "explanation": "Strzyżenie (zamiast golenia żyletką) wykonuje się bezpośrednio przed zabiegiem. Wcześniejsze usuwanie owłosienia powoduje mikrourazy naskórka, które zdążą ulec kolonizacji bakteryjnej przed nacięciem skóry, zwiększając ryzyko ZMO.",
     },
     {
         "module": "P_W11",
@@ -339,6 +368,7 @@ QUESTIONS = [
             "d. niewydolność wątroby i nerek, gastrostomia, żylaki przełyku",
         ],
         "answer": 0,
+        "explanation": "Żywienie pozajelitowe (dożylne) wdraża się, gdy nie można bezpiecznie lub skutecznie wykorzystać przewodu pokarmowego (np. rozległe oparzenia przełyku, ciężki zespół złego wchłaniania). Pozostałe zestawy zawierają stany niebędące wskazaniami, jak odma wentylowa czy gastrostomia.",
     },
     # P_W14
     {
@@ -351,6 +381,7 @@ QUESTIONS = [
             "d. okolice pni nerwowych, w której będzie wykonywany zabieg operacyjny",
         ],
         "answer": 1,
+        "explanation": "Rdzeń kręgowy u dorosłych kończy się zazwyczaj na wysokości L1–L2, dlatego nakłucie przestrzeni podpajęczynówkowej wykonuje się niżej – najczęściej w przestrzeni L3–L4 (lub L4–L5), co chroni rdzeń przed uszkodzeniem.",
     },
     {
         "module": "P_W14",
@@ -362,6 +393,7 @@ QUESTIONS = [
             "d. reakcję na ból, otwieranie oczu, orientację w czasie",
         ],
         "answer": 2,
+        "explanation": "Skala Glasgow (GCS) ocenia poziom przytomności w trzech kategoriach: otwieranie oczu (1–4 pkt), najlepsza reakcja słowna (1–5 pkt) i najlepsza reakcja ruchowa (1–6 pkt), łącznie od 3 do 15 punktów.",
     },
     {
         "module": "P_W14",
@@ -373,6 +405,7 @@ QUESTIONS = [
             "d. Zaburzenia mowy, obrzęki na kończynach dolnych, nudności",
         ],
         "answer": 0,
+        "explanation": "Blokada włókien współczulnych w znieczuleniu podpajęczynówkowym rozszerza naczynia i obniża ciśnienie tętnicze, co wtórnie wywołuje nudności i wymioty. Ponadto wyciek płynu mózgowo-rdzeniowego może powodować popunkcyjne bóle głowy.",
     },
     {
         "module": "P_W14",
@@ -384,6 +417,7 @@ QUESTIONS = [
             "d. na plecach z głową uniesioną pod kątem 60°",
         ],
         "answer": 0,
+        "explanation": "Pozycja płaska na grzbiecie lub na boku z lekkim uniesieniem głowy (30°) stabilizuje ciśnienie tętnicze, zmniejsza ryzyko popunkcyjnych bólów głowy i chroni drogi oddechowe w razie nudności.",
     },
     {
         "module": "P_W14",
@@ -395,6 +429,7 @@ QUESTIONS = [
             "d. świadomość i ból",
         ],
         "answer": 1,
+        "explanation": "Pełne znieczulenie ogólne zapewnia cztery elementy: zniesienie świadomości (sen), zniesienie bólu (analgezja), zniesienie niepożądanych odruchów oraz zniesienie napięcia mięśniowego (zwiotczenie).",
     },
 ]
 
@@ -436,8 +471,10 @@ idx = st.session_state.current_idx
 
 if idx < len(questions):
     q = questions[idx]
-    st.progress((idx) / len(questions))
-    st.caption(f"Moduł: **{q['module']}** | Pytanie **{idx + 1}** z **{len(questions)}** | Wynik: **{st.session_state.score}**")
+    st.progress(idx / len(questions))
+    st.caption(
+        f"Moduł: **{q['module']}** | Pytanie **{idx + 1}** z **{len(questions)}** | Wynik: **{st.session_state.score}**"
+    )
     st.subheader(q["q"])
 
     choice = st.radio(
@@ -463,6 +500,8 @@ if idx < len(questions):
         else:
             st.error(f"Błąd. Poprawna odpowiedź: **{q['options'][q['answer']]}**")
 
+        st.info(f"**Wyjaśnienie:** {q['explanation']}")
+
         if col2.button("Następne pytanie ➡️", type="primary", use_container_width=True):
             st.session_state.current_idx += 1
             st.session_state.answered = False
@@ -480,9 +519,14 @@ else:
             with st.expander(f"[{q['module']}] {q['q']}"):
                 st.write(f"❌ Twoja odpowiedź: {q['options'][user_choice]}")
                 st.write(f"✅ Poprawna odpowiedź: **{q['options'][q['answer']]}**")
+                st.info(f"**Wyjaśnienie:** {q['explanation']}")
 
-    if st.button("Powtórz tylko błędne pytania", disabled=not st.session_state.wrong_answers):
-        st.session_state.quiz_questions = [item[0] for item in st.session_state.wrong_answers]
+    if st.button(
+        "Powtórz tylko błędne pytania", disabled=not st.session_state.wrong_answers
+    ):
+        st.session_state.quiz_questions = [
+            item[0] for item in st.session_state.wrong_answers
+        ]
         st.session_state.current_idx = 0
         st.session_state.score = 0
         st.session_state.answered = False
