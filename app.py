@@ -207,6 +207,21 @@ def go_next(max_idx: int):
     st.session_state.current_idx = min(max_idx, st.session_state.current_idx + 1)
 
 
+def check_answer(qid: int, chosen_letter: str, correct_letter: str):
+    st.session_state.answers[qid] = {
+        "selected_letter": chosen_letter,
+        "is_correct": chosen_letter == correct_letter,
+    }
+
+
+def retry_question(qid: int):
+    if qid in st.session_state.answers:
+        del st.session_state.answers[qid]
+    active_key = f"radio_active_{qid}"
+    if active_key in st.session_state:
+        del st.session_state[active_key]
+
+
 # --- PASEK BOCZNY: WGRYWANIE PLIKU ---
 with st.sidebar:
     st.header("📂 Baza pytań")
@@ -333,6 +348,10 @@ current_qid = visible_ids[st.session_state.current_idx]
 question = st.session_state.questions_map[current_qid]
 options = st.session_state.option_orders[current_qid]
 
+is_answered = current_qid in answers
+pending_selection = st.session_state.get(f"radio_active_{current_qid}")
+ready_to_check = (not is_answered) and (pending_selection is not None)
+
 
 # --- BANER UKOŃCZENIA CAŁEGO TESTU ---
 is_test_completed = answered_count == total_all and total_all > 0
@@ -344,14 +363,14 @@ if is_test_completed:
     )
 
 
-# --- GÓRNA NAWIGACJA (SUWAK + PRZYCISKI) ---
+# --- GÓRNA NAWIGACJA (SUWAK + DYNAMICZNY PRZYCISK SPRAWDŹ / NASTĘPNE) ---
 header_label = "Tryb powtórki błędów" if only_wrong else "Quiz"
 st.caption(
     f"{header_label} • Pytanie {current_pos} z {len(visible_ids)} | "
     f"Rozwiązane: {answered_count}/{total_all} | Poprawne: {correct_count}"
 )
 
-nav_col1, nav_col2, nav_col3 = st.columns([1.2, 4, 1.2], vertical_alignment="center")
+nav_col1, nav_col2, nav_col3 = st.columns([1.3, 3.8, 1.3], vertical_alignment="center")
 
 with nav_col1:
     st.button(
@@ -379,13 +398,25 @@ with nav_col2:
         )
 
 with nav_col3:
-    st.button(
-        "Następne ➡️",
-        on_click=go_next,
-        args=(max_idx,),
-        disabled=(st.session_state.current_idx == max_idx),
-        use_container_width=True,
-    )
+    if ready_to_check:
+        st.button(
+            "✅ Sprawdź",
+            key=f"btn_check_{current_qid}",
+            type="primary",
+            on_click=check_answer,
+            args=(current_qid, pending_selection[0], question["correct_letter"]),
+            use_container_width=True,
+        )
+    else:
+        st.button(
+            "Następne ➡️",
+            key=f"btn_next_{current_qid}",
+            type="primary" if (is_answered and st.session_state.current_idx < max_idx) else "secondary",
+            on_click=go_next,
+            args=(max_idx,),
+            disabled=(st.session_state.current_idx == max_idx),
+            use_container_width=True,
+        )
 
 st.divider()
 
@@ -393,8 +424,6 @@ st.divider()
 # --- GŁÓWNE OKNO PYTANIA ---
 st.subheader(f"Pytanie {current_pos}")
 st.markdown(f"#### {question['question']}")
-
-is_answered = current_qid in answers
 
 if is_answered:
     saved = answers[current_qid]
@@ -412,7 +441,7 @@ if is_answered:
         label_visibility="collapsed",
     )
 else:
-    selected_option = st.radio(
+    st.radio(
         "Wybierz odpowiedź:",
         options=options,
         index=None,
@@ -426,19 +455,8 @@ if question["hint"]:
     with st.expander("💡 Pokaż wskazówkę"):
         st.write(question["hint"])
 
-# --- SPRAWDZANIE ODPOWIEDZI I WYJAŚNIENIE ---
-if not is_answered:
-    if st.button("✅ Sprawdź odpowiedź", type="primary", use_container_width=True):
-        if selected_option is None:
-            st.warning("Najpierw zaznacz jedną z odpowiedzi.")
-        else:
-            chosen_letter = selected_option[0]
-            st.session_state.answers[current_qid] = {
-                "selected_letter": chosen_letter,
-                "is_correct": chosen_letter == question["correct_letter"],
-            }
-            st.rerun()
-else:
+# --- WYNIK I WYJAŚNIENIE PO SPRAWDZENIU ---
+if is_answered:
     saved = answers[current_qid]
     if saved["is_correct"]:
         st.success("✅ Prawidłowa odpowiedź!")
@@ -452,12 +470,11 @@ else:
     else:
         st.info("Brak dodatkowego wyjaśnienia dla tego pytania.")
 
-    if st.button("🔄 Rozwiąż to pytanie ponownie"):
-        del st.session_state.answers[current_qid]
-        active_key = f"radio_active_{current_qid}"
-        if active_key in st.session_state:
-            del st.session_state[active_key]
-        st.rerun()
+    st.button(
+        "🔄 Rozwiąż to pytanie ponownie",
+        on_click=retry_question,
+        args=(current_qid,),
+    )
 
 
 # --- ZBIORCZE PODSUMOWANIE PO UKOŃCZENIU CAŁEGO TESTU ---
