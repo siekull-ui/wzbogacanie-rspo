@@ -56,19 +56,18 @@ TEMPLATE_SAMPLE = [
 
 
 def inject_modern_css():
-  streak_html = (
-    f'<span class="pill pill-streak">🔥 Seria: {streak}</span>' if streak > 0 else ""
-)
-meta_html = (
-    f'<div class="top-meta-bar">'
-    f'<span class="pill">🩺 {html.escape(active_badge)}</span>'
-    f'<div style="display:flex; gap:8px; align-items:center;">'
-    f'{streak_html}'
-    f'<span class="pill pill-score">✅ {correct_count}/{answered_count}</span>'
-    f'</div>'
-    f'</div>'
-)
-st.markdown(meta_html, unsafe_allow_html=True)
+    st.markdown(
+        """
+        <style>
+        /* Ukrycie zbędnych elementów domyślnego UI */
+        #MainMenu {visibility: hidden;}
+        footer {visibility: hidden;}
+        [data-testid="stDecoration"] {display: none;}
+
+        .block-container {
+            padding-top: 2rem;
+            padding-bottom: 3rem;
+            max-width: 780px;
         }
 
         /* Pasek statusu i pigułki (badges) */
