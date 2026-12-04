@@ -617,7 +617,7 @@ with nav_col3:
         )
 
 # --- LATAJĄCA SIEKIERA POD SUWAKIEM, NAD LINIĄ ---
-render_flying_axe("axe.gif", height_px=44, duration_s=4.5)
+render_flying_axe("axe.gif", height_px=44, duration_s=5.5)
 st.divider()
 
 
