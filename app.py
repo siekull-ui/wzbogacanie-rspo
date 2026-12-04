@@ -33,6 +33,7 @@ PREDEFINED_CATEGORIES = {
     "quiz_wspolczesna_diagnostyka_i_leczenie_w_chirurgii": "Współczesna diagnostyka i leczenie w chirurgii",
     "quiz_choroby_ukladu_oddechowego_chirurgia": "Choroby układu oddechowego – chirurgia",
     "quiz_choroby_ukladu_krazenia_chirurgia": "Choroby układu krążenia – chirurgia",
+    "quiz_chirurgia_zestaw_egzaminacyjny": "Pytania Sławek 2025 - ogólny",
 }
 
 ALL_TOPICS_KEY = "__ALL_TOPICS__"
