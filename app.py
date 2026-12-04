@@ -616,4 +616,77 @@ if is_answered:
         )
 
     if question["explanation"]:
-        st.info(f"**Wyjaśnienie:**\n\n{question['explanation
+        st.info(f"**Wyjaśnienie:**\n\n{question['explanation']}")
+    else:
+        st.info("Brak dodatkowego wyjaśnienia dla tego pytania.")
+
+    st.button(
+        "🔄 Rozwiąż to pytanie ponownie",
+        on_click=retry_question,
+        args=(current_qid, radio_active_key),
+    )
+
+
+# --- ZBIORCZE PODSUMOWANIE PO UKOŃCZENIU CAŁEGO TESTU ---
+if is_test_completed:
+    st.divider()
+    st.header("🏁 Zbiorcze podsumowanie testu")
+
+    final_pct = int(round((correct_count / total_all) * 100))
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Wynik końcowy", f"{final_pct}%")
+    m2.metric("✅ Udało się", f"{correct_count}/{total_all}")
+    m3.metric("❌ Nie udało się", f"{wrong_count}/{total_all}")
+
+    correct_items = []
+    wrong_items = []
+    for pos_idx, qid in enumerate(st.session_state.question_order, start=1):
+        q_item = st.session_state.questions_map[qid]
+        ans = answers[qid]
+        selected_text = dict(q_item["options"]).get(
+            ans["selected_letter"], ans["selected_letter"]
+        )
+        entry = {
+            "pos": pos_idx,
+            "category": q_item.get("category", ""),
+            "question": q_item["question"],
+            "selected_text": selected_text,
+            "correct_text": q_item["correct_text"],
+            "explanation": q_item["explanation"],
+        }
+        if ans["is_correct"]:
+            correct_items.append(entry)
+        else:
+            wrong_items.append(entry)
+
+    tab_wrong, tab_correct = st.tabs(
+        [
+            f"❌ Co się nie udało ({len(wrong_items)})",
+            f"✅ Co się udało ({len(correct_items)})",
+        ]
+    )
+
+    with tab_wrong:
+        if not wrong_items:
+            st.success("🎉 Bezbłędny wynik! Wszystkie pytania rozwiązane poprawnie.")
+        else:
+            for item in wrong_items:
+                with st.container(border=True):
+                    if selected_category == ALL_TOPICS_KEY and uploaded_file is None and item["category"]:
+                        st.caption(item["category"])
+                    st.markdown(f"**Pytanie {item['pos']}:** {item['question']}")
+                    st.markdown(f"- ❌ **Twoja odpowiedź:** {item['selected_text']}")
+                    st.markdown(f"- ✅ **Prawidłowa odpowiedź:** {item['correct_text']}")
+                    if item["explanation"]:
+                        st.caption(f"Wyjaśnienie: {item['explanation']}")
+
+    with tab_correct:
+        if not correct_items:
+            st.warning("Brak poprawnych odpowiedzi w tej próbie.")
+        else:
+            for item in correct_items:
+                with st.container(border=True):
+                    if selected_category == ALL_TOPICS_KEY and uploaded_file is None and item["category"]:
+                        st.caption(item["category"])
+                    st.markdown(f"**Pytanie {item['pos']}:** {item['question']}")
+                    st.markdown(f"- ✅ **Twoja odpowiedź:** {item['correct_text']}")
