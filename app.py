@@ -1,7 +1,7 @@
 import io
 import random
 from pathlib import Path
-
+import base64
 import pandas as pd
 import streamlit as st
 
@@ -86,7 +86,56 @@ def discover_catalog():
             "label": label,
             "path": find_excel_path(stem),
         }
+@st.cache_data(show_spinner=False)
+def load_gif_base64(filename: str):
+    """Szuka pliku GIF w repozytorium i koduje go do Base64."""
+    search_paths = [BASE_DIR, BASE_DIR / "assets", BASE_DIR / "images", BASE_DIR / "static"]
+    for directory in search_paths:
+        gif_path = directory / filename
+        if gif_path.is_file():
+            return base64.b64encode(gif_path.read_bytes()).decode("utf-8")
+    return None
 
+
+def render_flying_axe(filename: str = "axe.gif", height_px: int = 44, duration_s: float = 4.5):
+    """Wyświetla animowany GIF przelatujący płynnie od lewej do prawej i z powrotem."""
+    gif_b64 = load_gif_base64(filename)
+    if not gif_b64:
+        return
+
+    st.markdown(
+        f"""
+        <style>
+        .axe-track {{
+            position: relative;
+            width: 100%;
+            height: {height_px + 6}px;
+            overflow: hidden;
+            margin-top: 2px;
+            margin-bottom: -14px;
+        }}
+        .axe-sprite {{
+            position: absolute;
+            top: 3px;
+            height: {height_px}px;
+            width: auto;
+            animation: fly-axe {duration_s}s linear infinite;
+            pointer-events: none;
+        }}
+        @keyframes fly-axe {{
+            0%     {{ left: 0%;   transform: translateX(0%) scaleX(1); }}
+            49.9%  {{ left: 100%; transform: translateX(-100%) scaleX(1); }}
+            50%    {{ left: 100%; transform: translateX(-100%) scaleX(-1); }}
+            99.9%  {{ left: 0%;   transform: translateX(0%) scaleX(-1); }}
+            100%   {{ left: 0%;   transform: translateX(0%) scaleX(1); }}
+        }}
+        </style>
+        <div class="axe-track">
+            <img class="axe-sprite" src="data:image/gif;base64,{gif_b64}" alt="Latająca siekiera" />
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
     # Automatyczne wykrywanie dodatkowych plików .xlsx wrzuconych do repozytorium
     ignored_stems = {"szablon_quizu"}
     for directory in SEARCH_DIRS:
@@ -517,7 +566,8 @@ st.caption(
 )
 
 nav_col1, nav_col2, nav_col3 = st.columns([1.3, 3.8, 1.3], vertical_alignment="center")
-
+render_flying_axe("axe.gif", height_px=44, duration_s=4.5)
+st.divider()
 with nav_col1:
     st.button(
         "⬅️ Poprzednie",
