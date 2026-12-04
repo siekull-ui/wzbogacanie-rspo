@@ -92,7 +92,9 @@ def parse_dataframe(df: pd.DataFrame):
         normalized_correct = raw_correct.replace("ODP", "").strip(" .):")
 
         if len(options) < 2:
-            warnings.append(f"Wiersz {idx + 2}: pominięto (mniej niż 2 niepuste odpowiedzi).")
+            warnings.append(
+                f"Wiersz {idx + 2}: pominięto (mniej niż 2 niepuste odpowiedzi)."
+            )
             continue
 
         if normalized_correct not in valid_letters:
@@ -127,6 +129,12 @@ def build_template_excel() -> bytes:
     return buffer.getvalue()
 
 
+def clear_radio_keys():
+    for key in list(st.session_state.keys()):
+        if key.startswith("radio_active_") or key.startswith("radio_locked_"):
+            del st.session_state[key]
+
+
 def generate_option_orders(questions, shuffle_answers: bool) -> dict:
     orders = {}
     for q in questions:
@@ -148,6 +156,7 @@ def init_quiz_session(questions, source_id: str):
     shuffle_q = st.session_state.get("shuffle_questions", False)
     shuffle_a = st.session_state.get("shuffle_answers", False)
 
+    clear_radio_keys()
     st.session_state.source_id = source_id
     st.session_state.questions = questions
     st.session_state.questions_map = {q["id"]: q for q in questions}
@@ -174,18 +183,16 @@ def on_shuffle_answers_change():
 
 def reset_quiz():
     if "questions" in st.session_state:
+        clear_radio_keys()
         st.session_state.answers = {}
         st.session_state.current_idx = 0
+        st.session_state.only_wrong = False
         st.session_state.question_order = generate_question_order(
             st.session_state.questions, st.session_state.get("shuffle_questions", False)
         )
         st.session_state.option_orders = generate_option_orders(
             st.session_state.questions, st.session_state.get("shuffle_answers", False)
         )
-        # Usuń zapamiętane wybory niezatwierdzonych przycisków radio
-        for key in list(st.session_state.keys()):
-            if key.startswith("radio_active_"):
-                del st.session_state[key]
 
 
 def sync_from_slider():
@@ -200,7 +207,7 @@ def go_next(max_idx: int):
     st.session_state.current_idx = min(max_idx, st.session_state.current_idx + 1)
 
 
-# --- PASEK BOCZNY ---
+# --- PASEK BOCZNY: WGRYWANIE PLIKU ---
 with st.sidebar:
     st.header("📂 Baza pytań")
 
@@ -217,6 +224,54 @@ with st.sidebar:
         mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         use_container_width=True,
     )
+
+
+# --- ŁADOWANIE DANYCH ---
+if uploaded_file is not None:
+    file_sig = f"{uploaded_file.name}_{uploaded_file.size}"
+    if st.session_state.get("source_id") != file_sig:
+        try:
+            raw_df = pd.read_excel(uploaded_file, dtype=str)
+            parsed_q, parse_warnings = parse_dataframe(raw_df)
+            if parsed_q is None:
+                for err in parse_warnings:
+                    st.error(err)
+                st.stop()
+            st.session_state.excel_uploaded = True
+            st.session_state.only_wrong = False
+            init_quiz_session(parsed_q, file_sig)
+            st.session_state.last_warnings = parse_warnings
+        except Exception as exc:
+            st.error(f"Nie udało się odczytać pliku Excel: {exc}")
+            st.stop()
+    with st.sidebar:
+        st.success(f"Aktywny plik: {uploaded_file.name}")
+else:
+    if st.session_state.get("excel_uploaded", False):
+        st.title("📝 Quiz")
+        st.info(
+            "Plik Excel został usunięty. Wgraj kolejny plik (.xlsx) w pasku bocznym, aby kontynuować."
+        )
+        st.stop()
+    elif st.session_state.get("source_id") != "default_sample":
+        sample_df = pd.DataFrame(SAMPLE_DATA, columns=REQUIRED_COLUMNS)
+        parsed_q, _ = parse_dataframe(sample_df)
+        init_quiz_session(parsed_q, "default_sample")
+        st.session_state.last_warnings = []
+
+
+# --- PASEK BOCZNY: USTAWIENIA I STATYSTYKI ---
+total_all = len(st.session_state.questions)
+answers = st.session_state.answers
+answered_count = len(answers)
+correct_count = sum(1 for a in answers.values() if a["is_correct"])
+wrong_count = answered_count - correct_count
+
+with st.sidebar:
+    if st.session_state.get("last_warnings"):
+        with st.expander("⚠️ Uwagi do wgranego pliku"):
+            for w in st.session_state.last_warnings:
+                st.warning(w)
 
     st.divider()
     st.header("⚙️ Ustawienia nauki")
@@ -237,51 +292,12 @@ with st.sidebar:
     )
 
     st.divider()
-    if st.button("🔄 Resetuj postęp quizu", use_container_width=True):
-        reset_quiz()
-        st.rerun()
+    st.button(
+        "🔄 Resetuj postęp quizu",
+        on_click=reset_quiz,
+        use_container_width=True,
+    )
 
-
-# --- ŁADOWANIE DANYCH ---
-parse_warnings = []
-if uploaded_file is not None:
-    file_sig = f"{uploaded_file.name}_{uploaded_file.size}"
-    if st.session_state.get("source_id") != file_sig:
-        try:
-            raw_df = pd.read_excel(uploaded_file, dtype=str)
-            parsed_q, parse_warnings = parse_dataframe(raw_df)
-            if parsed_q is None:
-                for err in parse_warnings:
-                    st.error(err)
-                st.stop()
-            init_quiz_session(parsed_q, file_sig)
-            st.session_state.last_warnings = parse_warnings
-        except Exception as exc:
-            st.error(f"Nie udało się odczytać pliku Excel: {exc}")
-            st.stop()
-else:
-    if st.session_state.get("source_id") != "default_sample":
-        sample_df = pd.DataFrame(SAMPLE_DATA, columns=REQUIRED_COLUMNS)
-        parsed_q, _ = parse_dataframe(sample_df)
-        init_quiz_session(parsed_q, "default_sample")
-        st.session_state.last_warnings = []
-
-# Ostrzeżenia walidacji (jeśli pominięto uszkodzone wiersze w Excelu)
-if st.session_state.get("last_warnings"):
-    with st.sidebar:
-        with st.expander("⚠️ Uwagi do wgranego pliku"):
-            for w in st.session_state.last_warnings:
-                st.warning(w)
-
-
-# --- OBLICZANIE STATYSTYK I LISTY WIDOCZNYCH PYTAŃ ---
-total_all = len(st.session_state.questions)
-answers = st.session_state.answers
-answered_count = len(answers)
-correct_count = sum(1 for a in answers.values() if a["is_correct"])
-wrong_count = answered_count - correct_count
-
-with st.sidebar:
     st.divider()
     st.header("📊 Postęp")
     col_s1, col_s2 = st.columns(2)
@@ -291,6 +307,8 @@ with st.sidebar:
         accuracy = int(round((correct_count / answered_count) * 100))
         st.progress(answered_count / total_all, text=f"Skuteczność: {accuracy}%")
 
+
+# --- FILTROWANIE PYTAŃ ---
 if only_wrong:
     visible_ids = [
         qid
@@ -308,13 +326,22 @@ if not visible_ids:
         st.info("Brak pytań do wyświetlenia.")
     st.stop()
 
-# Zabezpieczenie indeksu przy zmianie filtrów
 max_idx = len(visible_ids) - 1
 st.session_state.current_idx = min(max(0, st.session_state.current_idx), max_idx)
 current_pos = st.session_state.current_idx + 1
 current_qid = visible_ids[st.session_state.current_idx]
 question = st.session_state.questions_map[current_qid]
 options = st.session_state.option_orders[current_qid]
+
+
+# --- BANER UKOŃCZENIA CAŁEGO TESTU ---
+is_test_completed = answered_count == total_all and total_all > 0
+if is_test_completed:
+    final_pct = int(round((correct_count / total_all) * 100))
+    st.success(
+        f"🏁 Ukończono cały test ({correct_count}/{total_all} poprawnych — {final_pct}%). "
+        "Zbiorcze podsumowanie co się udało i co się nie udało znajdziesz poniżej."
+    )
 
 
 # --- GÓRNA NAWIGACJA (SUWAK + PRZYCISKI) ---
@@ -431,3 +458,63 @@ else:
         if active_key in st.session_state:
             del st.session_state[active_key]
         st.rerun()
+
+
+# --- ZBIORCZE PODSUMOWANIE PO UKOŃCZENIU CAŁEGO TESTU ---
+if is_test_completed:
+    st.divider()
+    st.header("🏁 Zbiorcze podsumowanie testu")
+
+    final_pct = int(round((correct_count / total_all) * 100))
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Wynik końcowy", f"{final_pct}%")
+    m2.metric("✅ Udało się", f"{correct_count}/{total_all}")
+    m3.metric("❌ Nie udało się", f"{wrong_count}/{total_all}")
+
+    correct_items = []
+    wrong_items = []
+    for pos_idx, qid in enumerate(st.session_state.question_order, start=1):
+        q_item = st.session_state.questions_map[qid]
+        ans = answers[qid]
+        selected_text = dict(q_item["options"]).get(
+            ans["selected_letter"], ans["selected_letter"]
+        )
+        entry = {
+            "pos": pos_idx,
+            "question": q_item["question"],
+            "selected_text": selected_text,
+            "correct_text": q_item["correct_text"],
+            "explanation": q_item["explanation"],
+        }
+        if ans["is_correct"]:
+            correct_items.append(entry)
+        else:
+            wrong_items.append(entry)
+
+    tab_wrong, tab_correct = st.tabs(
+        [
+            f"❌ Co się nie udało ({len(wrong_items)})",
+            f"✅ Co się udało ({len(correct_items)})",
+        ]
+    )
+
+    with tab_wrong:
+        if not wrong_items:
+            st.success("🎉 Bezbłędny wynik! Wszystkie pytania rozwiązane poprawnie.")
+        else:
+            for item in wrong_items:
+                with st.container(border=True):
+                    st.markdown(f"**Pytanie {item['pos']}:** {item['question']}")
+                    st.markdown(f"- ❌ **Twoja odpowiedź:** {item['selected_text']}")
+                    st.markdown(f"- ✅ **Prawidłowa odpowiedź:** {item['correct_text']}")
+                    if item["explanation"]:
+                        st.caption(f"Wyjaśnienie: {item['explanation']}")
+
+    with tab_correct:
+        if not correct_items:
+            st.warning("Brak poprawnych odpowiedzi w tej próbie.")
+        else:
+            for item in correct_items:
+                with st.container(border=True):
+                    st.markdown(f"**Pytanie {item['pos']}:** {item['question']}")
+                    st.markdown(f"- ✅ **Twoja odpowiedź:** {item['correct_text']}")
