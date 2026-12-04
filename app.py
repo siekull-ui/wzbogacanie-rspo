@@ -1,5 +1,7 @@
 import io
 import random
+from pathlib import Path
+
 import pandas as pd
 import streamlit as st
 
@@ -19,40 +21,36 @@ REQUIRED_COLUMNS = [
 
 OPTION_LETTERS = ["A", "B", "C", "D", "E"]
 
-SAMPLE_DATA = [
+# Dokładne nazwy plików (bez rozszerzenia .xlsx) -> czytelne etykiety na pasku bocznym
+PREDEFINED_CATEGORIES = {
+    "quiz_urazy_czaszkowo_mozgowe_i_kregoslupa": "Urazy czaszkowo-mózgowe i kręgosłupa",
+    "quiz_amputacje_urazowe_podstawy": "Amputacje urazowe – podstawy",
+    "quiz_choroby_tarczycy_leczone_chirurgicznie": "Choroby tarczycy leczone chirurgicznie",
+    "quiz_oparzenia_i_odmrozenia": "Oparzenia i odmrożenia",
+    "quiz_rany_rodzaje_podzial_ocena_i_leczenie": "Rany – rodzaje, podział, ocena i leczenie",
+    "quiz_urazy_jamy_brzusznej": "Urazy jamy brzusznej",
+    "quiz_urazy_narzadu_ruchu": "Urazy narządu ruchu",
+    "quiz_wspolczesna_diagnostyka_i_leczenie_w_chirurgii": "Współczesna diagnostyka i leczenie w chirurgii",
+    "quiz_choroby_ukladu_oddechowego_chirurgia": "Choroby układu oddechowego – chirurgia",
+    "quiz_choroby_ukladu_krazenia_chirurgia": "Choroby układu krążenia – chirurgia",
+}
+
+ALL_TOPICS_KEY = "__ALL_TOPICS__"
+BASE_DIR = Path(__file__).resolve().parent
+SEARCH_DIRS = [BASE_DIR, BASE_DIR / "pytania", BASE_DIR / "data", BASE_DIR / "quizy"]
+
+TEMPLATE_SAMPLE = [
     {
-        "Pytanie": "Która struktura w komórce eukariotycznej odpowiada głównie za produkcję ATP w procesie oddychania tlenowego?",
-        "ODP A": "Aparat Golgiego",
-        "ODP B": "Mitochondrium",
-        "ODP C": "Rybosom",
-        "ODP D": "Lizosom",
-        "ODP E": "Peroksysom",
-        "ODPOWIEDŹ PRAWIDŁOWA": "B",
-        "WSKAZÓWKA": "Ta organella posiada własne DNA i podwójną błonę.",
-        "WYJAŚNIENIE": "Mitochondrium jest centrum energetycznym komórki, w którym zachodzi cykl Krebsa i łańcuch oddechowy generujący ATP. Aparat Golgiego modyfikuje i sortuje białka, rybosomy syntetyzują białka, lizosomy odpowiadają za trawienie wewnątrzkomórkowe, a peroksysomy neutralizują nadtlenek wodoru.",
-    },
-    {
-        "Pytanie": "Który protokół odpowiada za szyfrowaną transmisję stron internetowych w przeglądarce?",
-        "ODP A": "FTP",
-        "ODP B": "HTTP",
-        "ODP C": "HTTPS",
-        "ODP D": "SMTP",
+        "Pytanie": "Przykładowe pytanie testowe — zastąp własną treścią.",
+        "ODP A": "Wariant A",
+        "ODP B": "Wariant B",
+        "ODP C": "Wariant C",
+        "ODP D": "Wariant D",
         "ODP E": "",
-        "ODPOWIEDŹ PRAWIDŁOWA": "C",
-        "WSKAZÓWKA": "Zwróć uwagę na literę oznaczającą warstwę bezpieczeństwa (Secure).",
-        "WYJAŚNIENIE": "HTTPS wykorzystuje szyfrowanie TLS/SSL do ochrony danych przesyłanych między przeglądarką a serwerem. HTTP przesyła dane jawnym tekstem, FTP służy do transferu plików, a SMTP do wysyłania poczty elektronicznej.",
-    },
-    {
-        "Pytanie": "Jaki pierwiastek chemiczny dominuje objętościowo w ziemskiej atmosferze?",
-        "ODP A": "Azot",
-        "ODP B": "Tlen",
-        "ODP C": "Argon",
-        "ODP D": "Dwutlenek węgla",
-        "ODP E": "Wodór",
         "ODPOWIEDŹ PRAWIDŁOWA": "A",
-        "WSKAZÓWKA": "Stanowi około 78% objętości suchego powietrza.",
-        "WYJAŚNIENIE": "Azot stanowi około 78% objętości atmosfery Ziemi. Tlen to ok. 21%, argon poniżej 1%, dwutlenek węgla ok. 0,04%, a wodór występuje jedynie w ilościach śladowych.",
-    },
+        "WSKAZÓWKA": "Krótka podpowiedź bez odwołań do liter.",
+        "WYJAŚNIENIE": "Wyjaśnienie, dlaczego poprawna odpowiedź jest właściwa, a pozostałe są błędne.",
+    }
 ]
 
 
@@ -63,17 +61,66 @@ def clean_cell(value) -> str:
     return "" if text.lower() == "nan" else text
 
 
-def parse_dataframe(df: pd.DataFrame):
+def format_auto_label(stem: str) -> str:
+    name = stem
+    if name.lower().startswith("quiz_"):
+        name = name[5:]
+    return name.replace("_", " ").strip().capitalize()
+
+
+def find_excel_path(stem: str):
+    for directory in SEARCH_DIRS:
+        candidate = directory / f"{stem}.xlsx"
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def discover_catalog():
+    """Buduje listę kategorii z predefiniowanych plików oraz ewentualnych dodatkowych .xlsx w repo."""
+    catalog = {}
+
+    for stem, label in PREDEFINED_CATEGORIES.items():
+        catalog[stem] = {
+            "label": label,
+            "path": find_excel_path(stem),
+        }
+
+    # Automatyczne wykrywanie dodatkowych plików .xlsx wrzuconych do repozytorium
+    ignored_stems = {"szablon_quizu"}
+    for directory in SEARCH_DIRS:
+        if not directory.is_dir():
+            continue
+        for file_path in sorted(directory.glob("*.xlsx")):
+            stem = file_path.stem
+            if stem.startswith("~$") or stem in catalog or stem.lower() in ignored_stems:
+                continue
+            catalog[stem] = {
+                "label": format_auto_label(stem),
+                "path": file_path,
+            }
+
+    return catalog
+
+
+@st.cache_data(show_spinner=False)
+def read_excel_cached(path_str: str, mtime: float) -> pd.DataFrame:
+    return pd.read_excel(path_str, dtype=str)
+
+
+def parse_dataframe(df: pd.DataFrame, category_label: str = "", start_id: int = 0):
     """Waliduje kolumny i parsuje wiersze na spójną strukturę pytań."""
     df = df.copy()
     df.columns = [str(col).strip() for col in df.columns]
 
     missing = [col for col in REQUIRED_COLUMNS if col not in df.columns]
     if missing:
-        return None, [f"Brakujące wymagane kolumny: {', '.join(missing)}"]
+        prefix = f"[{category_label}] " if category_label else ""
+        return None, [f"{prefix}Brakujące wymagane kolumny: {', '.join(missing)}"]
 
     questions = []
     warnings = []
+    prefix = f"[{category_label}] " if category_label else ""
 
     for idx, row in df.iterrows():
         q_text = clean_cell(row["Pytanie"])
@@ -93,19 +140,20 @@ def parse_dataframe(df: pd.DataFrame):
 
         if len(options) < 2:
             warnings.append(
-                f"Wiersz {idx + 2}: pominięto (mniej niż 2 niepuste odpowiedzi)."
+                f"{prefix}Wiersz {idx + 2}: pominięto (mniej niż 2 niepuste odpowiedzi)."
             )
             continue
 
         if normalized_correct not in valid_letters:
             warnings.append(
-                f"Wiersz {idx + 2}: pominięto (nieprawidłowy klucz odpowiedzi '{raw_correct}' lub pusta kolumna ODP {normalized_correct})."
+                f"{prefix}Wiersz {idx + 2}: pominięto (nieprawidłowy klucz odpowiedzi '{raw_correct}' lub pusta kolumna ODP {normalized_correct})."
             )
             continue
 
         questions.append(
             {
-                "id": len(questions),
+                "id": start_id + len(questions),
+                "category": category_label,
                 "question": q_text,
                 "options": options,
                 "correct_letter": normalized_correct,
@@ -116,13 +164,13 @@ def parse_dataframe(df: pd.DataFrame):
         )
 
     if not questions:
-        return None, warnings or ["Plik nie zawiera żadnych poprawnych pytań."]
+        return None, warnings or [f"{prefix}Plik nie zawiera żadnych poprawnych pytań."]
 
     return questions, warnings
 
 
 def build_template_excel() -> bytes:
-    df_template = pd.DataFrame(SAMPLE_DATA, columns=REQUIRED_COLUMNS)
+    df_template = pd.DataFrame(TEMPLATE_SAMPLE, columns=REQUIRED_COLUMNS)
     buffer = io.BytesIO()
     with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
         df_template.to_excel(writer, index=False, sheet_name="Pytania")
@@ -152,18 +200,21 @@ def generate_question_order(questions, shuffle_questions: bool) -> list:
     return order
 
 
-def init_quiz_session(questions, source_id: str):
+def init_quiz_session(questions, source_id: str, source_label: str):
     shuffle_q = st.session_state.get("shuffle_questions", False)
     shuffle_a = st.session_state.get("shuffle_answers", False)
 
     clear_radio_keys()
+    st.session_state.session_nonce = st.session_state.get("session_nonce", 0) + 1
     st.session_state.source_id = source_id
+    st.session_state.source_label = source_label
     st.session_state.questions = questions
     st.session_state.questions_map = {q["id"]: q for q in questions}
     st.session_state.question_order = generate_question_order(questions, shuffle_q)
     st.session_state.option_orders = generate_option_orders(questions, shuffle_a)
     st.session_state.answers = {}
     st.session_state.current_idx = 0
+    st.session_state.only_wrong = False
 
 
 def on_shuffle_questions_change():
@@ -184,6 +235,7 @@ def on_shuffle_answers_change():
 def reset_quiz():
     if "questions" in st.session_state:
         clear_radio_keys()
+        st.session_state.session_nonce = st.session_state.get("session_nonce", 0) + 1
         st.session_state.answers = {}
         st.session_state.current_idx = 0
         st.session_state.only_wrong = False
@@ -214,21 +266,61 @@ def check_answer(qid: int, chosen_letter: str, correct_letter: str):
     }
 
 
-def retry_question(qid: int):
+def retry_question(qid: int, radio_key: str):
     if qid in st.session_state.answers:
         del st.session_state.answers[qid]
-    active_key = f"radio_active_{qid}"
-    if active_key in st.session_state:
-        del st.session_state[active_key]
+    if radio_key in st.session_state:
+        del st.session_state[radio_key]
 
 
-# --- PASEK BOCZNY: WGRYWANIE PLIKU ---
+# --- WYKRYWANIE KATALOGU PLIKÓW W REPOZYTORIUM ---
+catalog = discover_catalog()
+available_stems = [stem for stem, info in catalog.items() if info["path"] is not None]
+
+category_keys = list(catalog.keys())
+if len(available_stems) >= 2:
+    category_keys.append(ALL_TOPICS_KEY)
+
+default_cat_idx = 0
+if available_stems:
+    default_cat_idx = category_keys.index(available_stems[0])
+
+
+def format_category_option(key: str) -> str:
+    if key == ALL_TOPICS_KEY:
+        return f"📚 Wszystkie dostępne tematy ({len(available_stems)} baz)"
+    info = catalog[key]
+    if info["path"] is None:
+        return f"⚠️ {info['label']} (brak pliku)"
+    return info["label"]
+
+
+# --- PASEK BOCZNY: WYBÓR KATEGORII + DODATKOWY EXCEL ---
 with st.sidebar:
-    st.header("📂 Baza pytań")
+    st.header("📚 Tematyka quizu")
+
+    uploaded_file = st.session_state.get("custom_excel_uploader")
+
+    selected_category = st.selectbox(
+        "Wybierz dział z bazy:",
+        options=category_keys,
+        index=default_cat_idx,
+        format_func=format_category_option,
+        disabled=(uploaded_file is not None),
+        help=(
+            "Usuń wgrany własny plik (X poniżej), aby wrócić do kategorii z bazy."
+            if uploaded_file is not None
+            else "Wybierz jeden z plików Excel zapisanych w repozytorium GitHub."
+        ),
+    )
+
+    st.divider()
+    st.subheader("📤 Dodatkowy plik Excel")
 
     uploaded_file = st.file_uploader(
-        "Wgraj plik Excel (.xlsx)",
+        "Wgraj własny plik (.xlsx)",
         type=["xlsx"],
+        key="custom_excel_uploader",
         help="Wymagane kolumny: Pytanie, ODP A–E, ODPOWIEDŹ PRAWIDŁOWA, WSKAZÓWKA, WYJAŚNIENIE",
     )
 
@@ -241,38 +333,88 @@ with st.sidebar:
     )
 
 
-# --- ŁADOWANIE DANYCH ---
+# --- ŁADOWANIE DANYCH (WŁASNY PLIK MA PRIORYTET NAD KATEGORIĄ Z BAZY) ---
 if uploaded_file is not None:
-    file_sig = f"{uploaded_file.name}_{uploaded_file.size}"
+    file_sig = f"upload::{uploaded_file.name}_{uploaded_file.size}"
     if st.session_state.get("source_id") != file_sig:
         try:
             raw_df = pd.read_excel(uploaded_file, dtype=str)
-            parsed_q, parse_warnings = parse_dataframe(raw_df)
+            parsed_q, parse_warnings = parse_dataframe(
+                raw_df, category_label=uploaded_file.name
+            )
             if parsed_q is None:
                 for err in parse_warnings:
                     st.error(err)
                 st.stop()
-            st.session_state.excel_uploaded = True
-            st.session_state.only_wrong = False
-            init_quiz_session(parsed_q, file_sig)
+            init_quiz_session(parsed_q, file_sig, f"Własny plik: {uploaded_file.name}")
             st.session_state.last_warnings = parse_warnings
         except Exception as exc:
             st.error(f"Nie udało się odczytać pliku Excel: {exc}")
             st.stop()
     with st.sidebar:
-        st.success(f"Aktywny plik: {uploaded_file.name}")
+        st.success(f"Aktywny: {uploaded_file.name}")
+
+elif selected_category == ALL_TOPICS_KEY:
+    mtimes = [
+        f"{stem}:{catalog[stem]['path'].stat().st_mtime}" for stem in available_stems
+    ]
+    mix_sig = "repo_all::" + "|".join(mtimes)
+    if st.session_state.get("source_id") != mix_sig:
+        all_questions = []
+        all_warnings = []
+        for stem in available_stems:
+            path = catalog[stem]["path"]
+            label = catalog[stem]["label"]
+            try:
+                raw_df = read_excel_cached(str(path), path.stat().st_mtime)
+                parsed_q, parse_warnings = parse_dataframe(
+                    raw_df, category_label=label, start_id=len(all_questions)
+                )
+                if parsed_q:
+                    all_questions.extend(parsed_q)
+                all_warnings.extend(parse_warnings)
+            except Exception as exc:
+                all_warnings.append(f"[{label}] Błąd odczytu pliku: {exc}")
+
+        if not all_questions:
+            st.error("Nie udało się wczytać pytań z żadnego pliku w repozytorium.")
+            for w in all_warnings:
+                st.warning(w)
+            st.stop()
+
+        init_quiz_session(
+            all_questions, mix_sig, f"Wszystkie dostępne tematy ({len(available_stems)})"
+        )
+        st.session_state.last_warnings = all_warnings
+
 else:
-    if st.session_state.get("excel_uploaded", False):
-        st.title("📝 Quiz")
-        st.info(
-            "Plik Excel został usunięty. Wgraj kolejny plik (.xlsx) w pasku bocznym, aby kontynuować."
+    cat_info = catalog[selected_category]
+    cat_path = cat_info["path"]
+    cat_label = cat_info["label"]
+
+    if cat_path is None:
+        st.title("📝 Quiz Platform")
+        st.warning(
+            f"Nie znaleziono pliku **`{selected_category}.xlsx`** w repozytorium.\n\n"
+            "Dodaj ten plik do głównego katalogu repozytorium (obok `app.py`) albo do folderu `pytania/`, "
+            "albo wgraj własny plik Excel na pasku bocznym."
         )
         st.stop()
-    elif st.session_state.get("source_id") != "default_sample":
-        sample_df = pd.DataFrame(SAMPLE_DATA, columns=REQUIRED_COLUMNS)
-        parsed_q, _ = parse_dataframe(sample_df)
-        init_quiz_session(parsed_q, "default_sample")
-        st.session_state.last_warnings = []
+
+    file_sig = f"repo::{selected_category}_{cat_path.stat().st_mtime}"
+    if st.session_state.get("source_id") != file_sig:
+        try:
+            raw_df = read_excel_cached(str(cat_path), cat_path.stat().st_mtime)
+            parsed_q, parse_warnings = parse_dataframe(raw_df, category_label=cat_label)
+            if parsed_q is None:
+                for err in parse_warnings:
+                    st.error(err)
+                st.stop()
+            init_quiz_session(parsed_q, file_sig, cat_label)
+            st.session_state.last_warnings = parse_warnings
+        except Exception as exc:
+            st.error(f"Nie udało się odczytać pliku {cat_path.name}: {exc}")
+            st.stop()
 
 
 # --- PASEK BOCZNY: USTAWIENIA I STATYSTYKI ---
@@ -284,7 +426,7 @@ wrong_count = answered_count - correct_count
 
 with st.sidebar:
     if st.session_state.get("last_warnings"):
-        with st.expander("⚠️ Uwagi do wgranego pliku"):
+        with st.expander("⚠️ Uwagi do wczytanego pliku"):
             for w in st.session_state.last_warnings:
                 st.warning(w)
 
@@ -334,7 +476,7 @@ else:
     visible_ids = st.session_state.question_order
 
 if not visible_ids:
-    st.title("📝 Quiz")
+    st.title(f"📝 {st.session_state.source_label}")
     if only_wrong:
         st.info("Nie masz obecnie żadnych błędnie rozwiązanych pytań do powtórki.")
     else:
@@ -348,8 +490,11 @@ current_qid = visible_ids[st.session_state.current_idx]
 question = st.session_state.questions_map[current_qid]
 options = st.session_state.option_orders[current_qid]
 
+nonce = st.session_state.get("session_nonce", 0)
+radio_active_key = f"radio_active_{nonce}_{current_qid}"
+
 is_answered = current_qid in answers
-pending_selection = st.session_state.get(f"radio_active_{current_qid}")
+pending_selection = st.session_state.get(radio_active_key)
 ready_to_check = (not is_answered) and (pending_selection is not None)
 
 
@@ -364,9 +509,9 @@ if is_test_completed:
 
 
 # --- GÓRNA NAWIGACJA (SUWAK + DYNAMICZNY PRZYCISK SPRAWDŹ / NASTĘPNE) ---
-header_label = "Tryb powtórki błędów" if only_wrong else "Quiz"
+mode_prefix = "Powtórka błędów • " if only_wrong else ""
 st.caption(
-    f"{header_label} • Pytanie {current_pos} z {len(visible_ids)} | "
+    f"{mode_prefix}{st.session_state.source_label} • Pytanie {current_pos} z {len(visible_ids)} | "
     f"Rozwiązane: {answered_count}/{total_all} | Poprawne: {correct_count}"
 )
 
@@ -401,7 +546,7 @@ with nav_col3:
     if ready_to_check:
         st.button(
             "✅ Sprawdź",
-            key=f"btn_check_{current_qid}",
+            key=f"btn_check_{nonce}_{current_qid}",
             type="primary",
             on_click=check_answer,
             args=(current_qid, pending_selection[0], question["correct_letter"]),
@@ -410,8 +555,10 @@ with nav_col3:
     else:
         st.button(
             "Następne ➡️",
-            key=f"btn_next_{current_qid}",
-            type="primary" if (is_answered and st.session_state.current_idx < max_idx) else "secondary",
+            key=f"btn_next_{nonce}_{current_qid}",
+            type="primary"
+            if (is_answered and st.session_state.current_idx < max_idx)
+            else "secondary",
             on_click=go_next,
             args=(max_idx,),
             disabled=(st.session_state.current_idx == max_idx),
@@ -422,6 +569,9 @@ st.divider()
 
 
 # --- GŁÓWNE OKNO PYTANIA ---
+if selected_category == ALL_TOPICS_KEY and uploaded_file is None and question.get("category"):
+    st.caption(f"Dział: **{question['category']}**")
+
 st.subheader(f"Pytanie {current_pos}")
 st.markdown(f"#### {question['question']}")
 
@@ -437,7 +587,7 @@ if is_answered:
         index=saved_idx,
         format_func=lambda opt: opt[1],
         disabled=True,
-        key=f"radio_locked_{current_qid}_{saved_idx}",
+        key=f"radio_locked_{nonce}_{current_qid}_{saved_idx}",
         label_visibility="collapsed",
     )
 else:
@@ -446,7 +596,7 @@ else:
         options=options,
         index=None,
         format_func=lambda opt: opt[1],
-        key=f"radio_active_{current_qid}",
+        key=radio_active_key,
         label_visibility="collapsed",
     )
 
@@ -466,72 +616,4 @@ if is_answered:
         )
 
     if question["explanation"]:
-        st.info(f"**Wyjaśnienie:**\n\n{question['explanation']}")
-    else:
-        st.info("Brak dodatkowego wyjaśnienia dla tego pytania.")
-
-    st.button(
-        "🔄 Rozwiąż to pytanie ponownie",
-        on_click=retry_question,
-        args=(current_qid,),
-    )
-
-
-# --- ZBIORCZE PODSUMOWANIE PO UKOŃCZENIU CAŁEGO TESTU ---
-if is_test_completed:
-    st.divider()
-    st.header("🏁 Zbiorcze podsumowanie testu")
-
-    final_pct = int(round((correct_count / total_all) * 100))
-    m1, m2, m3 = st.columns(3)
-    m1.metric("Wynik końcowy", f"{final_pct}%")
-    m2.metric("✅ Udało się", f"{correct_count}/{total_all}")
-    m3.metric("❌ Nie udało się", f"{wrong_count}/{total_all}")
-
-    correct_items = []
-    wrong_items = []
-    for pos_idx, qid in enumerate(st.session_state.question_order, start=1):
-        q_item = st.session_state.questions_map[qid]
-        ans = answers[qid]
-        selected_text = dict(q_item["options"]).get(
-            ans["selected_letter"], ans["selected_letter"]
-        )
-        entry = {
-            "pos": pos_idx,
-            "question": q_item["question"],
-            "selected_text": selected_text,
-            "correct_text": q_item["correct_text"],
-            "explanation": q_item["explanation"],
-        }
-        if ans["is_correct"]:
-            correct_items.append(entry)
-        else:
-            wrong_items.append(entry)
-
-    tab_wrong, tab_correct = st.tabs(
-        [
-            f"❌ Co się nie udało ({len(wrong_items)})",
-            f"✅ Co się udało ({len(correct_items)})",
-        ]
-    )
-
-    with tab_wrong:
-        if not wrong_items:
-            st.success("🎉 Bezbłędny wynik! Wszystkie pytania rozwiązane poprawnie.")
-        else:
-            for item in wrong_items:
-                with st.container(border=True):
-                    st.markdown(f"**Pytanie {item['pos']}:** {item['question']}")
-                    st.markdown(f"- ❌ **Twoja odpowiedź:** {item['selected_text']}")
-                    st.markdown(f"- ✅ **Prawidłowa odpowiedź:** {item['correct_text']}")
-                    if item["explanation"]:
-                        st.caption(f"Wyjaśnienie: {item['explanation']}")
-
-    with tab_correct:
-        if not correct_items:
-            st.warning("Brak poprawnych odpowiedzi w tej próbie.")
-        else:
-            for item in correct_items:
-                with st.container(border=True):
-                    st.markdown(f"**Pytanie {item['pos']}:** {item['question']}")
-                    st.markdown(f"- ✅ **Twoja odpowiedź:** {item['correct_text']}")
+        st.info(f"**Wyjaśnienie:**\n\n{question['explanation
