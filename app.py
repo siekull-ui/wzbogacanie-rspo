@@ -1,4 +1,5 @@
 import base64
+import html
 import io
 import random
 from pathlib import Path
@@ -6,7 +7,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-st.set_page_config(page_title="Quiz Platform", page_icon="📝", layout="centered")
+st.set_page_config(page_title="Quiz Platform", page_icon="🩺", layout="centered")
 
 REQUIRED_COLUMNS = [
     "Pytanie",
@@ -22,7 +23,6 @@ REQUIRED_COLUMNS = [
 
 OPTION_LETTERS = ["A", "B", "C", "D", "E"]
 
-# Dokładne nazwy plików (bez rozszerzenia .xlsx) -> czytelne etykiety na pasku bocznym
 PREDEFINED_CATEGORIES = {
     "quiz_urazy_czaszkowo_mozgowe_i_kregoslupa": "Urazy czaszkowo-mózgowe i kręgosłupa",
     "quiz_amputacje_urazowe_podstawy": "Amputacje urazowe – podstawy",
@@ -53,6 +53,153 @@ TEMPLATE_SAMPLE = [
         "WYJAŚNIENIE": "Wyjaśnienie, dlaczego poprawna odpowiedź jest właściwa, a pozostałe są błędne.",
     }
 ]
+
+
+def inject_modern_css():
+    st.markdown(
+        """
+        <style>
+        /* Ukrycie zbędnych elementów domyślnego UI */
+        #MainMenu {visibility: hidden;}
+        footer {visibility: hidden;}
+        [data-testid="stDecoration"] {display: none;}
+
+        .block-container {
+            padding-top: 2rem;
+            padding-bottom: 3rem;
+            max-width: 780px;
+        }
+
+        /* Pasek statusu i pigułki (badges) */
+        .top-meta-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            background: rgba(20, 184, 166, 0.14);
+            color: #5EEAD4;
+            border: 1px solid rgba(20, 184, 166, 0.35);
+        }
+        .pill-streak {
+            background: rgba(245, 158, 11, 0.14);
+            color: #FCD34D;
+            border: 1px solid rgba(245, 158, 11, 0.35);
+        }
+        .pill-score {
+            background: rgba(148, 163, 184, 0.14);
+            color: #E2E8F0;
+            border: 1px solid rgba(148, 163, 184, 0.28);
+        }
+
+        /* Karta pytania */
+        .question-card {
+            background: #1E293B;
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            border-radius: 16px;
+            padding: 20px 22px;
+            margin-bottom: 16px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+        }
+        .question-number {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #94A3B8;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+        .question-text {
+            font-size: 1.18rem;
+            line-height: 1.5;
+            font-weight: 600;
+            color: #F8FAFC;
+            margin: 0;
+        }
+
+        /* Zamiana st.radio na klikalne karty */
+        div[role="radiogroup"] {
+            gap: 10px;
+        }
+        div[role="radiogroup"] > label {
+            background: #1E293B;
+            border: 1.5px solid rgba(148, 163, 184, 0.24);
+            border-radius: 12px;
+            padding: 13px 16px !important;
+            margin: 0 !important;
+            width: 100%;
+            transition: all 0.18s ease;
+            cursor: pointer;
+        }
+        div[role="radiogroup"] > label:hover {
+            border-color: #14B8A6;
+            background: rgba(20, 184, 166, 0.08);
+            transform: translateY(-1px);
+        }
+        div[role="radiogroup"] > label:has(input:checked) {
+            border-color: #14B8A6;
+            background: rgba(20, 184, 166, 0.16);
+            box-shadow: 0 0 0 1px #14B8A6;
+        }
+        div[role="radiogroup"] > label p {
+            font-size: 1rem !important;
+            line-height: 1.4 !important;
+        }
+
+        /* Karty odpowiedzi po sprawdzeniu */
+        .answer-card {
+            border-radius: 12px;
+            padding: 13px 16px;
+            margin-bottom: 10px;
+            font-size: 1rem;
+            line-height: 1.4;
+            border: 1.5px solid rgba(148, 163, 184, 0.2);
+            background: #1E293B;
+            color: #CBD5E1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .answer-card.correct {
+            border-color: #10B981;
+            background: rgba(16, 185, 129, 0.16);
+            color: #ECFDF5;
+            font-weight: 600;
+        }
+        .answer-card.wrong {
+            border-color: #EF4444;
+            background: rgba(239, 68, 68, 0.16);
+            color: #FEF2F2;
+            font-weight: 600;
+        }
+        .answer-badge {
+            font-size: 0.78rem;
+            font-weight: 700;
+            white-space: nowrap;
+            opacity: 0.95;
+        }
+
+        /* Zaokrąglone przyciski */
+        .stButton > button {
+            border-radius: 10px;
+            font-weight: 600;
+            min-height: 44px;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
 
 
 def clean_cell(value) -> str:
@@ -88,7 +235,7 @@ def load_gif_base64(filename: str):
     return None
 
 
-def render_flying_axe(filename: str = "axe.gif", height_px: int = 44, duration_s: float = 4.5):
+def render_flying_axe(filename: str = "axe.gif", height_px: int = 44, duration_s: float = 5.5):
     """Wyświetla animowany GIF przelatujący płynnie od lewej do prawej i z powrotem."""
     gif_b64 = load_gif_base64(filename)
     if not gif_b64:
@@ -128,7 +275,6 @@ def render_flying_axe(filename: str = "axe.gif", height_px: int = 44, duration_s
 
 
 def discover_catalog():
-    """Buduje listę kategorii z predefiniowanych plików oraz ewentualnych dodatkowych .xlsx w repo."""
     catalog = {}
 
     for stem, label in PREDEFINED_CATEGORIES.items():
@@ -137,7 +283,6 @@ def discover_catalog():
             "path": find_excel_path(stem),
         }
 
-    # Automatyczne wykrywanie dodatkowych plików .xlsx wrzuconych do repozytorium
     ignored_stems = {"szablon_quizu"}
     for directory in SEARCH_DIRS:
         if not directory.is_dir():
@@ -160,7 +305,6 @@ def read_excel_cached(path_str: str, mtime: float) -> pd.DataFrame:
 
 
 def parse_dataframe(df: pd.DataFrame, category_label: str = "", start_id: int = 0):
-    """Waliduje kolumny i parsuje wiersze na spójną strukturę pytań."""
     df = df.copy()
     df.columns = [str(col).strip() for col in df.columns]
 
@@ -230,7 +374,7 @@ def build_template_excel() -> bytes:
 
 def clear_radio_keys():
     for key in list(st.session_state.keys()):
-        if key.startswith("radio_active_") or key.startswith("radio_locked_"):
+        if key.startswith("radio_active_"):
             del st.session_state[key]
 
 
@@ -266,6 +410,9 @@ def init_quiz_session(questions, source_id: str, source_label: str):
     st.session_state.answers = {}
     st.session_state.current_idx = 0
     st.session_state.only_wrong = False
+    st.session_state.streak = 0
+    st.session_state.best_streak = 0
+    st.session_state.celebrated_completion = False
 
 
 def on_shuffle_questions_change():
@@ -290,6 +437,9 @@ def reset_quiz():
         st.session_state.answers = {}
         st.session_state.current_idx = 0
         st.session_state.only_wrong = False
+        st.session_state.streak = 0
+        st.session_state.best_streak = 0
+        st.session_state.celebrated_completion = False
         st.session_state.question_order = generate_question_order(
             st.session_state.questions, st.session_state.get("shuffle_questions", False)
         )
@@ -310,11 +460,28 @@ def go_next(max_idx: int):
     st.session_state.current_idx = min(max_idx, st.session_state.current_idx + 1)
 
 
+def jump_to(idx: int):
+    st.session_state.current_idx = idx
+
+
 def check_answer(qid: int, chosen_letter: str, correct_letter: str):
+    is_correct = chosen_letter == correct_letter
     st.session_state.answers[qid] = {
         "selected_letter": chosen_letter,
-        "is_correct": chosen_letter == correct_letter,
+        "is_correct": is_correct,
     }
+
+    if is_correct:
+        st.session_state.streak = st.session_state.get("streak", 0) + 1
+        st.session_state.best_streak = max(
+            st.session_state.get("best_streak", 0), st.session_state.streak
+        )
+        if st.session_state.streak in {3, 5, 10, 15, 20}:
+            st.session_state.pending_toast = (
+                f"🔥 Seria {st.session_state.streak} poprawnych z rzędu!"
+            )
+    else:
+        st.session_state.streak = 0
 
 
 def retry_question(qid: int, radio_key: str):
@@ -322,7 +489,16 @@ def retry_question(qid: int, radio_key: str):
         del st.session_state.answers[qid]
     if radio_key in st.session_state:
         del st.session_state[radio_key]
+    st.session_state.celebrated_completion = False
 
+
+# --- STYLE CSS ---
+inject_modern_css()
+
+# --- POWIADOMIENIE TOAST (JEŚLI OČEKUJE) ---
+if st.session_state.get("pending_toast"):
+    st.toast(st.session_state.pending_toast)
+    st.session_state.pending_toast = None
 
 # --- WYKRYWANIE KATALOGU PLIKÓW W REPOZYTORIUM ---
 catalog = discover_catalog()
@@ -384,7 +560,7 @@ with st.sidebar:
     )
 
 
-# --- ŁADOWANIE DANYCH (WŁASNY PLIK MA PRIORYTET NAD KATEGORIĄ Z BAZY) ---
+# --- ŁADOWANIE DANYCH ---
 if uploaded_file is not None:
     file_sig = f"upload::{uploaded_file.name}_{uploaded_file.size}"
     if st.session_state.get("source_id") != file_sig:
@@ -444,7 +620,7 @@ else:
     cat_label = cat_info["label"]
 
     if cat_path is None:
-        st.title("📝 Quiz Platform")
+        st.title("🩺 Quiz Platform")
         st.warning(
             f"Nie znaleziono pliku **`{selected_category}.xlsx`** w repozytorium.\n\n"
             "Dodaj ten plik do głównego katalogu repozytorium (obok `app.py`) albo do folderu `pytania/`, "
@@ -474,6 +650,8 @@ answers = st.session_state.answers
 answered_count = len(answers)
 correct_count = sum(1 for a in answers.values() if a["is_correct"])
 wrong_count = answered_count - correct_count
+streak = st.session_state.get("streak", 0)
+best_streak = st.session_state.get("best_streak", 0)
 
 with st.sidebar:
     if st.session_state.get("last_warnings"):
@@ -511,6 +689,8 @@ with st.sidebar:
     col_s1, col_s2 = st.columns(2)
     col_s1.metric("Rozwiązane", f"{answered_count}/{total_all}")
     col_s2.metric("Poprawne", f"{correct_count}")
+    if best_streak > 0:
+        st.caption(f"🔥 Najlepsza seria: **{best_streak}**")
     if answered_count > 0:
         accuracy = int(round((correct_count / answered_count) * 100))
         st.progress(answered_count / total_all, text=f"Skuteczność: {accuracy}%")
@@ -527,7 +707,7 @@ else:
     visible_ids = st.session_state.question_order
 
 if not visible_ids:
-    st.title(f"📝 {st.session_state.source_label}")
+    st.title(f"🩺 {st.session_state.source_label}")
     if only_wrong:
         st.info("Nie masz obecnie żadnych błędnie rozwiązanych pytań do powtórki.")
     else:
@@ -553,96 +733,92 @@ ready_to_check = (not is_answered) and (pending_selection is not None)
 is_test_completed = answered_count == total_all and total_all > 0
 if is_test_completed:
     final_pct = int(round((correct_count / total_all) * 100))
+    if final_pct >= 80 and not st.session_state.get("celebrated_completion", False):
+        st.balloons()
+        st.session_state.celebrated_completion = True
     st.success(
         f"🏁 Ukończono cały test ({correct_count}/{total_all} poprawnych — {final_pct}%). "
-        "Zbiorcze podsumowanie co się udało i co się nie udało znajdziesz poniżej."
+        "Zbiorcze podsumowanie znajdziesz poniżej."
     )
 
 
-# --- GÓRNA NAWIGACJA (SUWAK + DYNAMICZNY PRZYCISK SPRAWDŹ / NASTĘPNE) ---
-mode_prefix = "Powtórka błędów • " if only_wrong else ""
-st.caption(
-    f"{mode_prefix}{st.session_state.source_label} • Pytanie {current_pos} z {len(visible_ids)} | "
-    f"Rozwiązane: {answered_count}/{total_all} | Poprawne: {correct_count}"
+# --- GÓRNY PASEK STATUSU (PIGUŁKI + PASEK POSTĘPU) ---
+active_badge = (
+    question.get("category")
+    if (selected_category == ALL_TOPICS_KEY and uploaded_file is None and question.get("category"))
+    else st.session_state.source_label
 )
+if only_wrong:
+    active_badge = f"Powtórka błędów • {active_badge}"
 
-nav_col1, nav_col2, nav_col3 = st.columns([1.3, 3.8, 1.3], vertical_alignment="center")
+streak_html = (
+    f'<span class="pill pill-streak">🔥 Seria: {streak}</span>' if streak > 0 else ""
+)
+st.markdown(
+    f"""
+    <div class="top-meta-bar">
+        <span class="pill">🩺 {html.escape(active_badge)}</span>
+        <div style="display:flex; gap:8px; align-items:center;">
+            {streak_html}
+            <span class="pill pill-score">✅ {correct_count}/{answered_count}</span>
+        </div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+st.progress(answered_count / total_all if total_all > 0 else 0.0)
 
-with nav_col1:
-    st.button(
-        "⬅️ Poprzednie",
-        on_click=go_prev,
-        disabled=(st.session_state.current_idx == 0),
-        use_container_width=True,
+
+# --- SUWAK + LATAJĄCA SIEKIERA ---
+if len(visible_ids) > 1:
+    st.session_state.nav_slider = current_pos
+    st.slider(
+        "Nawigacja po pytaniach",
+        min_value=1,
+        max_value=len(visible_ids),
+        key="nav_slider",
+        on_change=sync_from_slider,
+        label_visibility="collapsed",
     )
 
-with nav_col2:
-    if len(visible_ids) > 1:
-        st.session_state.nav_slider = current_pos
-        st.slider(
-            "Nawigacja po pytaniach",
-            min_value=1,
-            max_value=len(visible_ids),
-            key="nav_slider",
-            on_change=sync_from_slider,
-            label_visibility="collapsed",
-        )
-    else:
-        st.markdown(
-            "<div style='text-align:center; font-weight:600;'>Pytanie 1 z 1</div>",
-            unsafe_allow_html=True,
-        )
-
-with nav_col3:
-    if ready_to_check:
-        st.button(
-            "✅ Sprawdź",
-            key=f"btn_check_{nonce}_{current_qid}",
-            type="primary",
-            on_click=check_answer,
-            args=(current_qid, pending_selection[0], question["correct_letter"]),
-            use_container_width=True,
-        )
-    else:
-        st.button(
-            "Następne ➡️",
-            key=f"btn_next_{nonce}_{current_qid}",
-            type="primary"
-            if (is_answered and st.session_state.current_idx < max_idx)
-            else "secondary",
-            on_click=go_next,
-            args=(max_idx,),
-            disabled=(st.session_state.current_idx == max_idx),
-            use_container_width=True,
-        )
-
-# --- LATAJĄCA SIEKIERA POD SUWAKIEM, NAD LINIĄ ---
 render_flying_axe("axe.gif", height_px=44, duration_s=5.5)
 st.divider()
 
 
-# --- GŁÓWNE OKNO PYTANIA ---
-if selected_category == ALL_TOPICS_KEY and uploaded_file is None and question.get("category"):
-    st.caption(f"Dział: **{question['category']}**")
+# --- KARTA PYTANIA ---
+st.markdown(
+    f"""
+    <div class="question-card">
+        <div class="question-number">Pytanie {current_pos} z {len(visible_ids)}</div>
+        <p class="question-text">{html.escape(question['question'])}</p>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
 
-st.subheader(f"Pytanie {current_pos}")
-st.markdown(f"#### {question['question']}")
 
+# --- KARTY ODPOWIEDZI ---
 if is_answered:
     saved = answers[current_qid]
-    saved_idx = next(
-        (i for i, opt in enumerate(options) if opt[0] == saved["selected_letter"]),
-        0,
-    )
-    st.radio(
-        "Wybierz odpowiedź:",
-        options=options,
-        index=saved_idx,
-        format_func=lambda opt: opt[1],
-        disabled=True,
-        key=f"radio_locked_{nonce}_{current_qid}_{saved_idx}",
-        label_visibility="collapsed",
-    )
+    for opt_letter, opt_text in options:
+        is_opt_correct = opt_letter == question["correct_letter"]
+        is_opt_selected = opt_letter == saved["selected_letter"]
+
+        if is_opt_correct:
+            css_class = "answer-card correct"
+            badge = "✅ Prawidłowa" if not is_opt_selected else "✅ Twój wybór"
+        elif is_opt_selected:
+            css_class = "answer-card wrong"
+            badge = "❌ Twój wybór"
+        else:
+            css_class = "answer-card"
+            badge = ""
+
+        badge_html = f'<span class="answer-badge">{badge}</span>' if badge else ""
+        st.markdown(
+            f'<div class="{css_class}"><span>{html.escape(opt_text)}</span>{badge_html}</div>',
+            unsafe_allow_html=True,
+        )
 else:
     st.radio(
         "Wybierz odpowiedź:",
@@ -653,19 +829,57 @@ else:
         label_visibility="collapsed",
     )
 
+
 # --- WSKAZÓWKA PONIŻEJ ODPOWIEDZI ---
 if question["hint"]:
     with st.expander("💡 Pokaż wskazówkę"):
         st.write(question["hint"])
 
+
+# --- RESPONSYWNY PASEK AKCJI POD PYTANIEM (W ZASIĘGU KCIUKA) ---
+act_col1, act_col2 = st.columns([1, 2])
+
+with act_col1:
+    st.button(
+        "⬅️ Poprzednie",
+        key=f"btn_prev_{nonce}_{current_qid}",
+        on_click=go_prev,
+        disabled=(st.session_state.current_idx == 0),
+        use_container_width=True,
+    )
+
+with act_col2:
+    if ready_to_check:
+        st.button(
+            "✅ Sprawdź odpowiedź",
+            key=f"btn_check_{nonce}_{current_qid}",
+            type="primary",
+            on_click=check_answer,
+            args=(current_qid, pending_selection[0], question["correct_letter"]),
+            use_container_width=True,
+        )
+    else:
+        st.button(
+            "Następne pytanie ➡️",
+            key=f"btn_next_{nonce}_{current_qid}",
+            type="primary"
+            if (is_answered and st.session_state.current_idx < max_idx)
+            else "secondary",
+            on_click=go_next,
+            args=(max_idx,),
+            disabled=(st.session_state.current_idx == max_idx),
+            use_container_width=True,
+        )
+
+
 # --- WYNIK I WYJAŚNIENIE PO SPRAWDZENIU ---
 if is_answered:
     saved = answers[current_qid]
     if saved["is_correct"]:
-        st.success("✅ Prawidłowa odpowiedź!")
+        st.success("✅ Świetnie! Prawidłowa odpowiedź.")
     else:
         st.error(
-            f"❌ Błędna odpowiedź. Prawidłowa odpowiedź to: **{question['correct_text']}**"
+            f"❌ Błędna odpowiedź. Prawidłowa to: **{question['correct_text']}**"
         )
 
     if question["explanation"]:
@@ -678,6 +892,30 @@ if is_answered:
         on_click=retry_question,
         args=(current_qid, radio_active_key),
     )
+
+
+# --- ROZWIJANA SIATKA PYTAŃ (NAWIGATOR) ---
+with st.expander(f"🗺️ Siatka pytań ({answered_count}/{total_all} rozwiązanych)"):
+    cols_per_row = 8
+    for row_start in range(0, len(visible_ids), cols_per_row):
+        row_slice = visible_ids[row_start : row_start + cols_per_row]
+        cols = st.columns(cols_per_row)
+        for offset, qid in enumerate(row_slice):
+            idx = row_start + offset
+            num = idx + 1
+            if qid in answers:
+                icon = "🟢" if answers[qid]["is_correct"] else "🔴"
+            else:
+                icon = "⚪"
+            is_current = idx == st.session_state.current_idx
+            cols[offset].button(
+                f"{icon}{num}",
+                key=f"grid_{nonce}_{idx}_{qid}",
+                type="primary" if is_current else "secondary",
+                on_click=jump_to,
+                args=(idx,),
+                use_container_width=True,
+            )
 
 
 # --- ZBIORCZE PODSUMOWANIE PO UKOŃCZENIU CAŁEGO TESTU ---
