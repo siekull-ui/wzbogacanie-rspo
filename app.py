@@ -1,7 +1,8 @@
+import base64
 import io
 import random
 from pathlib import Path
-import base64
+
 import pandas as pd
 import streamlit as st
 
@@ -33,7 +34,6 @@ PREDEFINED_CATEGORIES = {
     "quiz_wspolczesna_diagnostyka_i_leczenie_w_chirurgii": "Współczesna diagnostyka i leczenie w chirurgii",
     "quiz_choroby_ukladu_oddechowego_chirurgia": "Choroby układu oddechowego – chirurgia",
     "quiz_choroby_ukladu_krazenia_chirurgia": "Choroby układu krążenia – chirurgia",
-    "quiz_chirurgia_zestaw_egzaminacyjny": "Pytania Sławek 2025 - ogólny",
 }
 
 ALL_TOPICS_KEY = "__ALL_TOPICS__"
@@ -77,20 +77,11 @@ def find_excel_path(stem: str):
     return None
 
 
-def discover_catalog():
-    """Buduje listę kategorii z predefiniowanych plików oraz ewentualnych dodatkowych .xlsx w repo."""
-    catalog = {}
-
-    for stem, label in PREDEFINED_CATEGORIES.items():
-        catalog[stem] = {
-            "label": label,
-            "path": find_excel_path(stem),
-        }
 @st.cache_data(show_spinner=False)
 def load_gif_base64(filename: str):
     """Szuka pliku GIF w repozytorium i koduje go do Base64."""
-    search_paths = [BASE_DIR, BASE_DIR / "assets", BASE_DIR / "images", BASE_DIR / "static"]
-    for directory in search_paths:
+    gif_dirs = [BASE_DIR, BASE_DIR / "assets", BASE_DIR / "images", BASE_DIR / "static"]
+    for directory in gif_dirs:
         gif_path = directory / filename
         if gif_path.is_file():
             return base64.b64encode(gif_path.read_bytes()).decode("utf-8")
@@ -123,11 +114,9 @@ def render_flying_axe(filename: str = "axe.gif", height_px: int = 44, duration_s
             pointer-events: none;
         }}
         @keyframes fly-axe {{
-            0%     {{ left: 0%;   transform: translateX(0%) scaleX(1); }}
-            49.9%  {{ left: 100%; transform: translateX(-100%) scaleX(1); }}
-            50%    {{ left: 100%; transform: translateX(-100%) scaleX(-1); }}
-            99.9%  {{ left: 0%;   transform: translateX(0%) scaleX(-1); }}
-            100%   {{ left: 0%;   transform: translateX(0%) scaleX(1); }}
+            0%   {{ left: 0%;   transform: translateX(0%); }}
+            50%  {{ left: 100%; transform: translateX(-100%); }}
+            100% {{ left: 0%;   transform: translateX(0%); }}
         }}
         </style>
         <div class="axe-track">
@@ -136,6 +125,18 @@ def render_flying_axe(filename: str = "axe.gif", height_px: int = 44, duration_s
         """,
         unsafe_allow_html=True,
     )
+
+
+def discover_catalog():
+    """Buduje listę kategorii z predefiniowanych plików oraz ewentualnych dodatkowych .xlsx w repo."""
+    catalog = {}
+
+    for stem, label in PREDEFINED_CATEGORIES.items():
+        catalog[stem] = {
+            "label": label,
+            "path": find_excel_path(stem),
+        }
+
     # Automatyczne wykrywanie dodatkowych plików .xlsx wrzuconych do repozytorium
     ignored_stems = {"szablon_quizu"}
     for directory in SEARCH_DIRS:
@@ -566,8 +567,7 @@ st.caption(
 )
 
 nav_col1, nav_col2, nav_col3 = st.columns([1.3, 3.8, 1.3], vertical_alignment="center")
-render_flying_axe("axe.gif", height_px=44, duration_s=4.5)
-st.divider()
+
 with nav_col1:
     st.button(
         "⬅️ Poprzednie",
@@ -616,6 +616,8 @@ with nav_col3:
             use_container_width=True,
         )
 
+# --- LATAJĄCA SIEKIERA POD SUWAKIEM, NAD LINIĄ ---
+render_flying_axe("axe.gif", height_px=44, duration_s=4.5)
 st.divider()
 
 
